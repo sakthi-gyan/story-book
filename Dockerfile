@@ -12,13 +12,13 @@ RUN npm run build -w client
 
 FROM node:22-bookworm-slim
 WORKDIR /app
-ENV NODE_ENV=production
 ENV PORT=7860
 COPY package.json package-lock.json ./
 COPY client/package.json client/
 COPY server/package.json server/
-# Keep tsx (devDependency) available for start; image stays modest for a POC.
+# Install before NODE_ENV=production so workspace bins (tsx) are linked correctly.
 RUN npm ci
+ENV NODE_ENV=production
 COPY server server
 COPY --from=build /app/client/dist client/dist
 RUN mkdir -p data
