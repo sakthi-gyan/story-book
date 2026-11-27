@@ -179,10 +179,18 @@ export const theme = createTheme({
   components: {
     MuiCssBaseline: {
       styleOverrides: {
+        html: {
+          overflowX: "hidden",
+          WebkitTextSizeAdjust: "100%",
+        },
         body: {
           backgroundColor: "#F9FAFB",
           minHeight: "100vh",
+          overflowX: "hidden",
+          paddingLeft: "env(safe-area-inset-left)",
+          paddingRight: "env(safe-area-inset-right)",
         },
+        "#root": { minHeight: "100vh", overflowX: "hidden" },
         "::selection": { background: alpha("#00A76F", 0.24) },
       },
     },

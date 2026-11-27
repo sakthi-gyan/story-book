@@ -116,7 +116,7 @@ export function describeSteps(project: Project): StepView[] {
       locked: needPlan ?? needRefs ?? needBoards,
       done: gates.shots,
       busy: renders.busy > 0,
-      progress: renders.total ? renders.drawn / renders.total : 0,
+      progress: renders.total ? (gates.shots ? 1 : renders.drawn / renders.total) : 0,
       icon: "camera-bold-duotone",
       gate: { name: "shots", label: "Shots approved" },
     },
@@ -148,7 +148,7 @@ interface PipelineStepperProps {
   onSelect: (step: StepId) => void;
 }
 
-/** Premium vertical pipeline rail with segment connectors (aligned through node centers). */
+/** Desktop: vertical rail. Mobile: compact sticky horizontal step tabs for the project detail page. */
 export function PipelineStepper({ project, active, onSelect }: PipelineStepperProps) {
   const steps = describeSteps(project);
   const activeIndex = Math.max(0, steps.findIndex((s) => s.id === active));
@@ -166,14 +166,17 @@ export function PipelineStepper({ project, active, onSelect }: PipelineStepperPr
           radial-gradient(ellipse 70% 45% at 120% 110%, rgba(0, 184, 217, 0.1), transparent 50%)
         `,
         color: rail.text,
-        px: { xs: 1.5, md: 2 },
-        py: { xs: 2, md: 2.75 },
+        px: { xs: 1, md: 2 },
+        py: { xs: 1, md: 2.75 },
         display: "flex",
         flexDirection: "column",
-        gap: 2,
+        gap: { xs: 0.75, md: 2 },
+        borderBottom: { xs: `1px solid ${rail.line}`, md: "none" },
+        boxShadow: { xs: "0 8px 20px rgba(7, 17, 31, 0.35)", md: "none" },
       }}
     >
-      <Box sx={{ px: 1 }}>
+      {/* Desktop project meta — hidden on mobile (title shows in content pane) */}
+      <Box sx={{ px: 1, display: { xs: "none", md: "block" } }}>
         <Typography
           sx={{
             fontSize: "0.68rem",
@@ -194,6 +197,7 @@ export function PipelineStepper({ project, active, onSelect }: PipelineStepperPr
             letterSpacing: "-0.03em",
             lineHeight: 1.25,
           }}
+          noWrap
         >
           {project.plan?.title ?? project.pdfName}
         </Typography>
@@ -217,23 +221,105 @@ export function PipelineStepper({ project, active, onSelect }: PipelineStepperPr
         </Box>
       </Box>
 
+      {/* Mobile: equal-width icon tabs */}
       <Box
         sx={{
-          flex: 1,
-          display: "flex",
-          flexDirection: { xs: "row", md: "column" },
-          gap: 0,
-          overflowX: { xs: "auto", md: "visible" },
-          px: { xs: 0.5, md: 0 },
-          pb: { xs: 0.5, md: 0 },
+          display: { xs: "grid", md: "none" },
+          gridTemplateColumns: `repeat(${steps.length}, minmax(0, 1fr))`,
+          gap: 0.35,
         }}
       >
+        {steps.map((step) => {
+          const isActive = step.id === active;
+          const open = step.locked === null;
+          return (
+            <Tooltip key={step.id} title={step.locked ?? step.title} placement="bottom">
+              <Box component="span" data-guide={`pipeline-step-${step.id}`} sx={{ minWidth: 0 }}>
+                <ButtonBase
+                  onClick={() => onSelect(step.id)}
+                  disabled={!open}
+                  aria-label={step.title}
+                  aria-current={isActive ? "step" : undefined}
+                  sx={{
+                    width: "100%",
+                    flexDirection: "column",
+                    gap: 0.35,
+                    px: 0.35,
+                    py: 0.65,
+                    borderRadius: 1.75,
+                    opacity: open ? 1 : 0.4,
+                    bgcolor: isActive ? "rgba(0, 167, 111, 0.2)" : "transparent",
+                    outline: isActive ? `1px solid rgba(0, 167, 111, 0.5)` : "1px solid transparent",
+                  }}
+                >
+                  <Box
+                    sx={{
+                      width: 32,
+                      height: 32,
+                      borderRadius: "50%",
+                      display: "grid",
+                      placeItems: "center",
+                      position: "relative",
+                      bgcolor: isActive ? tokens.accent : step.done ? "rgba(0, 167, 111, 0.16)" : rail.bgSoft,
+                      border: isActive
+                        ? `2px solid ${tokens.accentLight}`
+                        : step.done
+                          ? `1.5px solid rgba(0, 167, 111, 0.55)`
+                          : `1px solid ${rail.line}`,
+                    }}
+                  >
+                    <DualToneIcon
+                      name={step.icon}
+                      size={16}
+                      color={isActive ? "#fff" : step.done ? tokens.accentLight : "rgba(255,255,255,0.75)"}
+                      softOpacity={0.35}
+                      animate={stepIconMotion(step, isActive)}
+                      hover={false}
+                    />
+                    {step.done && (
+                      <Box
+                        aria-hidden
+                        sx={{
+                          position: "absolute",
+                          top: -2,
+                          right: -2,
+                          width: 12,
+                          height: 12,
+                          borderRadius: "50%",
+                          bgcolor: tokens.pass,
+                          border: `1.5px solid ${rail.bg}`,
+                        }}
+                      />
+                    )}
+                  </Box>
+                  <Typography
+                    sx={{
+                      fontSize: "0.58rem",
+                      fontWeight: 700,
+                      color: isActive ? rail.textStrong : rail.textMuted,
+                      letterSpacing: "-0.01em",
+                      lineHeight: 1.1,
+                      maxWidth: "100%",
+                      overflow: "hidden",
+                      textOverflow: "ellipsis",
+                      whiteSpace: "nowrap",
+                    }}
+                  >
+                    {step.title}
+                  </Typography>
+                </ButtonBase>
+              </Box>
+            </Tooltip>
+          );
+        })}
+      </Box>
+
+      {/* Desktop: vertical list */}
+      <Box sx={{ flex: 1, display: { xs: "none", md: "flex" }, flexDirection: "column", gap: 0 }}>
         {steps.map((step, index) => {
           const isActive = step.id === active;
           const open = step.locked === null;
           const filled = index < activeIndex || (index === activeIndex && step.done);
-          // Keep the thematic icon centered; lock / tick are corner badges only.
-          const iconName = step.icon;
           const iconColor = !open
             ? "rgba(255,255,255,0.45)"
             : isActive
@@ -245,13 +331,8 @@ export function PipelineStepper({ project, active, onSelect }: PipelineStepperPr
           return (
             <Box
               key={step.id}
-              sx={{
-                position: "relative",
-                display: "flex",
-                flexDirection: { xs: "row", md: "column" },
-                flex: { xs: "0 0 auto", md: "0 0 auto" },
-                minWidth: { xs: 168, md: 0 },
-              }}
+              data-guide={`pipeline-step-${step.id}`}
+              sx={{ position: "relative", display: "flex", flexDirection: "column" }}
             >
               <Tooltip title={step.locked ?? ""} placement="right">
                 <Box component="span" sx={{ display: "block", width: "100%" }}>
@@ -272,7 +353,9 @@ export function PipelineStepper({ project, active, onSelect }: PipelineStepperPr
                       opacity: open ? 1 : 0.38,
                       bgcolor: isActive ? "rgba(0, 167, 111, 0.16)" : "transparent",
                       outline: isActive ? `1px solid rgba(0, 167, 111, 0.45)` : "1px solid transparent",
-                      boxShadow: isActive ? `inset 0 0 0 1px rgba(0,167,111,0.12), 0 10px 28px rgba(0,167,111,0.12)` : "none",
+                      boxShadow: isActive
+                        ? `inset 0 0 0 1px rgba(0,167,111,0.12), 0 10px 28px rgba(0,167,111,0.12)`
+                        : "none",
                       transition: "background-color 160ms ease, box-shadow 160ms ease, outline-color 160ms ease",
                       "&:hover": open
                         ? { bgcolor: isActive ? "rgba(0, 167, 111, 0.2)" : "rgba(255,255,255,0.04)" }
@@ -311,7 +394,7 @@ export function PipelineStepper({ project, active, onSelect }: PipelineStepperPr
                           style={{ display: "grid" }}
                         >
                           <DualToneIcon
-                            name={iconName}
+                            name={step.icon}
                             size={20}
                             color={iconColor}
                             softOpacity={0.38}
@@ -384,12 +467,10 @@ export function PipelineStepper({ project, active, onSelect }: PipelineStepperPr
                 </Box>
               </Tooltip>
 
-              {/* Segment connector under / after each node except the last */}
               {index < steps.length - 1 && (
                 <Box
                   aria-hidden
                   sx={{
-                    display: { xs: "none", md: "block" },
                     width: 2,
                     height: 14,
                     ml: `${NODE / 2 + 8 - 1}px`,

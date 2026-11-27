@@ -54,9 +54,12 @@ function emptyLedger(): UsageLedger {
 export function CostMeter({
   project,
   optimizations = [],
+  compact = false,
 }: {
   project?: Project | null;
   optimizations?: string[];
+  /** Hide token count on narrow headers. */
+  compact?: boolean;
 }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const usage = project?.usage ?? emptyLedger();
@@ -87,10 +90,20 @@ export function CostMeter({
           }}
         >
           {money(usage.estimatedUsd)}
-          <Box component="span" sx={{ mx: 0.75, color: "text.disabled" }}>
+          <Box
+            component="span"
+            sx={{ mx: 0.75, color: "text.disabled", display: compact ? { xs: "none", sm: "inline" } : "inline" }}
+          >
             ·
           </Box>
-          <Box component="span" sx={{ color: "text.secondary", fontWeight: 600 }}>
+          <Box
+            component="span"
+            sx={{
+              color: "text.secondary",
+              fontWeight: 600,
+              display: compact ? { xs: "none", sm: "inline" } : "inline",
+            }}
+          >
             {tokensLabel(usage.totalTokens)} tok
           </Box>
         </Button>

@@ -356,7 +356,7 @@ export function ShotBoard({
           }}
         >
           {showReel && (
-            <Box sx={{ minWidth: 0, maxWidth: 320 }}>
+            <Box sx={{ minWidth: 0, maxWidth: { xs: "100%", md: 320 }, width: { xs: "100%", md: "auto" } }}>
               <ShotReelPlayer project={project} kind={kind} compact />
             </Box>
           )}
@@ -453,7 +453,11 @@ export function ShotBoard({
               variants={stagger}
               initial="hidden"
               animate="show"
-              sx={{ display: "grid", gap: 2.5, gridTemplateColumns: "repeat(auto-fill, minmax(250px, 1fr))" }}
+              sx={{
+                display: "grid",
+                gap: { xs: 1.75, md: 2.5 },
+                gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
+              }}
             >
               {shots.map((shot) => (
                 <MotionBox key={shot.id} variants={rise} layout="position">

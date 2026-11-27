@@ -31,7 +31,11 @@ export function LibraryStep({ project }: { project: Project }) {
           variants={stagger}
           initial="hidden"
           animate="show"
-          sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))" }}
+          sx={{
+            display: "grid",
+            gap: 2,
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 160px), 1fr))",
+          }}
         >
           {refs.map((ref) => {
             const version = currentVersion(ref);
@@ -110,7 +114,7 @@ export function LibraryStep({ project }: { project: Project }) {
       <StepHeader
         label="Output"
         title="Images"
-        subtitle={`${plural(stats.drawn, "final shot")} and ${plural(project.references.length, "reference")}. Storyboard was the draft; these renders are the polished frames.`}
+        subtitle={`${plural(stats.drawn, "final shot")} and ${plural(project.references.length, "reference")}. Zip includes keyframes, library (characters + Location), storyboard PNGs with review PDFs, and usage-log.csv.`}
       >
         <Button
           variant="contained"
@@ -122,7 +126,12 @@ export function LibraryStep({ project }: { project: Project }) {
           href={api.exportUrl(project.id)}
           sx={{ borderRadius: 2, px: 2.5 }}
         >
-          Download everything as a zip
+          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+            Download everything as a zip
+          </Box>
+          <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
+            Download zip
+          </Box>
         </Button>
       </StepHeader>
 
@@ -163,7 +172,11 @@ export function LibraryStep({ project }: { project: Project }) {
             variants={stagger}
             initial="hidden"
             animate="show"
-            sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}
+            sx={{
+              display: "grid",
+              gap: 2,
+              gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
+            }}
           >
             {scene.shots.map((shot) => {
               const version = currentVersion(project.renders[shot.id]);

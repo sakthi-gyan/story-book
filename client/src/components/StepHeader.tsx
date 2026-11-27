@@ -20,15 +20,15 @@ export function StepHeader({ label, title, subtitle, children }: StepHeaderProps
       sx={{
         display: "flex",
         flexWrap: "wrap",
-        alignItems: "flex-end",
+        alignItems: { xs: "stretch", md: "flex-end" },
         justifyContent: "space-between",
-        gap: 2,
-        mb: 3.5,
-        pb: 2.5,
+        gap: { xs: 1.5, md: 2 },
+        mb: { xs: 2.5, md: 3.5 },
+        pb: { xs: 2, md: 2.5 },
         borderBottom: `1px solid ${tokens.line}`,
       }}
     >
-      <Box sx={{ minWidth: 240, flex: "1 1 340px" }}>
+      <Box sx={{ minWidth: 0, flex: "1 1 220px", maxWidth: "100%" }}>
         <Box
           sx={{
             display: "inline-flex",
@@ -54,16 +54,35 @@ export function StepHeader({ label, title, subtitle, children }: StepHeaderProps
             fontFamily: '"Barlow", "Public Sans Variable", sans-serif',
             fontWeight: 800,
             letterSpacing: "-0.03em",
-            fontSize: { xs: "1.65rem", md: "2rem" },
+            fontSize: { xs: "1.35rem", sm: "1.65rem", md: "2rem" },
+            wordBreak: "break-word",
           }}
         >
           {title}
         </Typography>
-        <Typography color="text.secondary" sx={{ mt: 0.85, maxWidth: 560, lineHeight: 1.6 }}>
+        <Typography
+          color="text.secondary"
+          sx={{ mt: 0.85, maxWidth: 560, lineHeight: 1.6, fontSize: { xs: "0.875rem", sm: "1rem" } }}
+        >
           {subtitle}
         </Typography>
       </Box>
-      <Box sx={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 1.25 }}>{children}</Box>
+      <Box
+        sx={{
+          display: "flex",
+          flexWrap: "wrap",
+          alignItems: "center",
+          gap: 1,
+          width: { xs: "100%", md: "auto" },
+          // On project detail phones, primary actions grow; text chips stay natural width.
+          "& > .MuiButton-root, & > .MuiChip-root, & > span": {
+            flex: { xs: "1 1 calc(50% - 4px)", sm: "0 0 auto" },
+          },
+          "& > .MuiTypography-root": { flex: { xs: "1 1 100%", sm: "0 0 auto" } },
+        }}
+      >
+        {children}
+      </Box>
     </Box>
   );
 }
@@ -113,7 +132,9 @@ export function GateControl({
             }}
           >
             <DualToneIcon name="verified-check-bold-duotone" size={18} color={tokens.accent} animate="pulse" />
-            <Typography variant="subtitle2">{name} approved</Typography>
+            <Typography variant="subtitle2" noWrap sx={{ maxWidth: { xs: 110, sm: "none" } }}>
+              {name} approved
+            </Typography>
           </Box>
         </motion.div>
         <Tooltip title="Unlock this step for changes. Later approvals are cleared too.">

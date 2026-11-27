@@ -10,6 +10,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { api, type Project } from "./api";
 import { ConfirmDialog } from "./components/ConfirmDialog";
 import { CostMeter } from "./components/CostMeter";
+import { GuideProvider, useProductGuide } from "./components/OnboardingGuide";
 import { page } from "./components/Motion";
 import { PipelineStepper, describeSteps, type StepId } from "./components/PipelineStepper";
 import { isWorking } from "./derive";
@@ -159,6 +160,14 @@ export default function App() {
   const working = Boolean(project && isWorking(project));
 
   return (
+    <GuideProvider
+      surface={projectId ? "project" : "home"}
+      onFocusStep={(id) => {
+        if (!project) return;
+        const view = describeSteps(project).find((s) => s.id === id);
+        if (view && !view.locked) go(id);
+      }}
+    >
     <Box sx={{ minHeight: "100vh", ...canvasAtmosphere }}>
       <Box
         component="header"
@@ -171,7 +180,17 @@ export default function App() {
           borderBottom: `1px solid ${tokens.line}`,
         }}
       >
-        <Container maxWidth="xl" sx={{ display: "flex", alignItems: "center", gap: 1.5, height: 68 }}>
+        <Container
+          maxWidth="xl"
+          sx={{
+            display: "flex",
+            alignItems: "center",
+            gap: { xs: 1, sm: 1.5 },
+            minHeight: { xs: 56, sm: 68 },
+            py: { xs: 0.75, sm: 0 },
+            px: { xs: 1.5, sm: 3 },
+          }}
+        >
           <BrandMark onClick={requestHome} />
           {project?.plan && (
             <Typography
@@ -180,6 +199,7 @@ export default function App() {
               sx={{
                 flex: 1,
                 minWidth: 0,
+                display: { xs: "none", sm: "block" },
                 pl: 2,
                 ml: 0.5,
                 borderLeft: `1px solid ${tokens.lineStrong}`,
@@ -190,8 +210,23 @@ export default function App() {
               {project.plan.title}
             </Typography>
           )}
-          <Box sx={{ flex: project?.plan ? "0 0 auto" : 1, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 1.25 }}>
-            {project && <CostMeter project={project} optimizations={config.data?.optimizations ?? []} />}
+          <Box
+            sx={{
+              flex: 1,
+              display: "flex",
+              justifyContent: "flex-end",
+              alignItems: "center",
+              gap: { xs: 0.5, sm: 1.25 },
+              minWidth: 0,
+              ml: { xs: "auto", sm: 0 },
+            }}
+          >
+            {project && (
+              <Box data-guide="cost-meter" sx={{ display: "inline-flex" }}>
+                <CostMeter project={project} optimizations={config.data?.optimizations ?? []} compact />
+              </Box>
+            )}
+            <GuideLaunchButton />
             {config.data && (
               <Box
                 sx={{
@@ -224,19 +259,36 @@ export default function App() {
               <Button
                 size="small"
                 color="inherit"
-                startIcon={<DualToneIcon name="arrow-left-bold-duotone" size={18} color="currentColor" />}
+                aria-label="All projects"
+                startIcon={<DualToneIcon name="alt-arrow-left-bold-duotone" size={18} color="currentColor" />}
                 onClick={requestHome}
+                sx={{
+                  minWidth: { xs: 40, sm: "auto" },
+                  px: { xs: 1, sm: 1.5 },
+                  ml: { xs: 0.5, sm: 0 },
+                  "& .MuiButton-startIcon": { m: { xs: 0, sm: undefined } },
+                }}
               >
-                All projects
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                  All projects
+                </Box>
               </Button>
             )}
           </Box>
         </Container>
       </Box>
 
-      <Container maxWidth="xl" component="main" sx={{ pt: 3, pb: 10 }}>
+      <Container
+        maxWidth="xl"
+        component="main"
+        sx={{
+          pt: { xs: projectId ? 0 : 1.5, sm: 3 },
+          pb: { xs: projectId ? 2 : 6, sm: 10 },
+          px: { xs: projectId ? 0 : 1.5, sm: 3 },
+        }}
+      >
         {config.data && !config.data.hasKey && (
-          <Alert severity="warning" sx={{ mb: 3 }}>
+          <Alert severity="warning" sx={{ mb: 3, mx: { xs: 1.5, sm: 0 } }}>
             <strong>OPENAI_API_KEY is not set.</strong> Add it to <code>.env</code> at the repo root (see{" "}
             <code>.env.example</code>) and restart the server. Real image + vision models will not run until then.
           </Alert>
@@ -265,23 +317,53 @@ export default function App() {
             sx={{
               display: "grid",
               gridTemplateColumns: { xs: "1fr", md: "272px minmax(0, 1fr)" },
-              borderRadius: { xs: 3, md: 3.5 },
-              overflow: "hidden",
-              bgcolor: "background.paper",
-              border: `1px solid ${tokens.line}`,
-              boxShadow: tokens.shadowLift,
-              minHeight: { md: "calc(100vh - 132px)" },
+              gridTemplateRows: { xs: "auto 1fr", md: "1fr" },
+              rowGap: { xs: 2, md: 0 },
+              borderRadius: { xs: 0, sm: 2.5, md: 3.5 },
+              overflow: { xs: "visible", md: "hidden" },
+              bgcolor: { xs: "#F7F9F8", md: "background.paper" },
+              border: { xs: "none", sm: `1px solid ${tokens.line}` },
+              borderTop: { xs: `1px solid ${tokens.line}`, sm: undefined },
+              boxShadow: { xs: "none", sm: tokens.shadowLift },
+              minHeight: { xs: "auto", md: "calc(100vh - 132px)" },
+              maxWidth: "100%",
             }}
           >
-            <PipelineStepper project={project} active={shown} onSelect={go} />
             <Box
+              data-guide="pipeline-rail"
+              sx={{
+                position: { xs: "sticky", md: "static" },
+                top: { xs: 56, sm: 68 },
+                zIndex: 6,
+                gridColumn: { xs: "1", md: "auto" },
+              }}
+            >
+              <PipelineStepper project={project} active={shown} onSelect={go} />
+            </Box>
+            <Box
+              data-guide="pipeline-canvas"
               sx={{
                 position: "relative",
                 bgcolor: "#F7F9F8",
-                p: { xs: 2, md: 3 },
-                overflow: "auto",
+                px: { xs: 1.5, sm: 2, md: 3 },
+                pt: { xs: 2.5, sm: 2, md: 3 },
+                pb: { xs: 1.5, sm: 2, md: 3 },
+                overflowX: "hidden",
+                overflowY: { xs: "visible", md: "auto" },
+                minWidth: 0,
+                minHeight: { xs: "auto", md: 0 },
+                WebkitOverflowScrolling: "touch",
               }}
             >
+              {project.plan && (
+                <Typography
+                  variant="subtitle2"
+                  noWrap
+                  sx={{ display: { xs: "block", sm: "none" }, mb: 1.5, fontWeight: 700, color: "text.secondary" }}
+                >
+                  {project.plan.title}
+                </Typography>
+              )}
               <AnimatePresence mode="wait" initial={false}>
                 <motion.div key={`${project.id}:${shown}`} variants={page} initial="hidden" animate="show" exit="exit">
                   {shown === "input" && <UploadStep project={project} onContinue={() => go("references")} />}
@@ -311,5 +393,28 @@ export default function App() {
         onConfirm={confirmHome}
       />
     </Box>
+    </GuideProvider>
+  );
+}
+
+function GuideLaunchButton() {
+  const { openGuide } = useProductGuide();
+  return (
+    <Button
+      size="small"
+      color="inherit"
+      aria-label="Product guide"
+      onClick={openGuide}
+      startIcon={<DualToneIcon name="info-circle-bold-duotone" size={18} color="currentColor" />}
+      sx={{
+        minWidth: { xs: 40, sm: "auto" },
+        px: { xs: 1, sm: 1.25 },
+        "& .MuiButton-startIcon": { m: { xs: 0, sm: undefined } },
+      }}
+    >
+      <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+        Guide
+      </Box>
+    </Button>
   );
 }

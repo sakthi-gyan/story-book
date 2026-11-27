@@ -49,7 +49,7 @@ Open [http://localhost:5180](http://localhost:5180). The API listens on port `87
 4. **Storyboard** — draw the 17 panels; each is reviewed as it lands.
 5. **Review and fix** — open a failing panel, edit the fix instruction, fix that panel alone.
 6. **Render shots** — one 2560×1440 image per shot, then approve.
-7. **Library** — download everything as a zip (references, shots, `manifest.json`).
+7. **Library** — download the delivery zip: `keyframes/`, `library/characters/`, `library/Location/`, `storyboards/` (per-scene PNG + review PDF), and `usage-log.csv`.
 
 ## Scripts
 

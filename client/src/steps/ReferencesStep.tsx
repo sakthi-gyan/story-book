@@ -302,7 +302,11 @@ export function ReferencesStep({ project, onContinue }: ReferencesStepProps) {
           variants={stagger}
           initial="hidden"
           animate="show"
-          sx={{ display: "grid", gap: 2, gridTemplateColumns: "repeat(auto-fill, minmax(300px, 1fr))" }}
+          sx={{
+            display: "grid",
+            gap: 2,
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 260px), 1fr))",
+          }}
         >
           {refs.map((ref) => (
             <MotionBox key={ref.id} variants={rise} sx={{ display: "flex", "& > *": { flex: 1, minWidth: 0 } }}>

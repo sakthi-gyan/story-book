@@ -9,6 +9,8 @@ import DialogTitle from "@mui/material/DialogTitle";
 import IconButton from "@mui/material/IconButton";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
+import useMediaQuery from "@mui/material/useMediaQuery";
+import { useTheme } from "@mui/material/styles";
 import { useEffect, useRef, useState } from "react";
 import { api, fileUrl, type Project, type Reference } from "../api";
 import { currentVersion } from "../derive";
@@ -32,6 +34,8 @@ interface ReferenceDetailDialogProps {
  */
 export function ReferenceDetailDialog({ project, reference: ref, locked, onClose }: ReferenceDetailDialogProps) {
   const { run, pending } = useRun();
+  const theme = useTheme();
+  const fullScreen = useMediaQuery(theme.breakpoints.down("sm"));
   const input = useRef<HTMLInputElement>(null);
   const [note, setNote] = useState("");
   const [lightbox, setLightbox] = useState<LightboxImage | null>(null);
@@ -58,7 +62,7 @@ export function ReferenceDetailDialog({ project, reference: ref, locked, onClose
 
   return (
     <>
-      <Dialog open onClose={onClose} maxWidth="md" fullWidth scroll="paper">
+      <Dialog open onClose={onClose} maxWidth="md" fullWidth scroll="paper" fullScreen={fullScreen}>
         <DialogTitle sx={{ display: "flex", alignItems: "flex-start", gap: 1, pr: 1 }}>
           <Box sx={{ flex: 1, minWidth: 0 }}>
             <Typography variant="overline" color="text.secondary" component="div">

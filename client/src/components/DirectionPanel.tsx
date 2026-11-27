@@ -66,8 +66,8 @@ export function DirectionPanel({
       <Box
         sx={{
           display: "flex",
-          flexWrap: flush ? "nowrap" : "wrap",
-          alignItems: flush ? "stretch" : "flex-end",
+          flexWrap: { xs: "wrap", sm: flush ? "nowrap" : "wrap" },
+          alignItems: { xs: "stretch", sm: flush ? "stretch" : "flex-end" },
           gap: 1.25,
           flex: flush ? 1 : undefined,
           minHeight: flush ? 0 : undefined,
@@ -120,10 +120,10 @@ export function DirectionPanel({
           }
           onClick={onAction}
           sx={{
-            flex: "0 0 auto",
-            alignSelf: flush ? "flex-end" : "flex-end",
+            flex: { xs: "1 1 100%", sm: "0 0 auto" },
+            alignSelf: { xs: "stretch", sm: "flex-end" },
             mb: flush ? 0 : "1px",
-            whiteSpace: "nowrap",
+            whiteSpace: { xs: "normal", sm: "nowrap" },
           }}
         >
           {actionLabel}

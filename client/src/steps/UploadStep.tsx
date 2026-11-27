@@ -24,6 +24,7 @@ import { api, fileUrl, type Plan, type Project } from "../api";
 import { ConfirmDialog } from "../components/ConfirmDialog";
 import { DirectionPanel } from "../components/DirectionPanel";
 import { MotionBox, rise, stagger } from "../components/Motion";
+import { useProductGuide } from "../components/OnboardingGuide";
 import { StepHeader } from "../components/StepHeader";
 import { plural, shotList } from "../derive";
 import { useNotify, useRun } from "../hooks";
@@ -58,15 +59,22 @@ const FEATURES = [
   },
 ];
 
-const PIPELINE = ["Plan", "Refs", "Board", "Render", "Library"];
+const PIPELINE = [
+  { name: "Plan", icon: "document-text-bold-duotone" as const },
+  { name: "Refs", icon: "users-group-rounded-bold-duotone" as const },
+  { name: "Board", icon: "widget-2-bold-duotone" as const },
+  { name: "Render", icon: "camera-bold-duotone" as const },
+  { name: "Library", icon: "folder-with-files-bold-duotone" as const },
+] as const;
 
+/** How far a summary card has progressed through the five pipeline stages (0–5 complete). */
 function projectStatus(p: { status: string; gates: { shots: boolean; boards: boolean; references: boolean } }) {
-  if (p.status === "error") return { label: "Could not be read", done: 0 };
-  if (p.status === "parsing") return { label: "Reading the plan", done: 0 };
-  if (p.gates.shots) return { label: "Shots approved", done: 5 };
-  if (p.gates.boards) return { label: "Boards approved", done: 3 };
-  if (p.gates.references) return { label: "References approved", done: 2 };
-  return { label: "Plan read", done: 1 };
+  if (p.status === "error") return { label: "Could not be read", done: 0, current: -1 };
+  if (p.status === "parsing") return { label: "Reading the plan", done: 0, current: 0 };
+  if (p.gates.shots) return { label: "Ready to download", done: 5, current: 4 };
+  if (p.gates.boards) return { label: "Ready to render", done: 3, current: 3 };
+  if (p.gates.references) return { label: "Ready to storyboard", done: 2, current: 2 };
+  return { label: "Ready for references", done: 1, current: 1 };
 }
 
 export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
@@ -77,6 +85,7 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
   const [uploading, setUploading] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<{ id: string; name: string } | null>(null);
   const [deleting, setDeleting] = useState(false);
+  const guide = useProductGuide();
   const projects = useQuery({ queryKey: ["projects"], queryFn: api.projects });
   const overallSpent = (projects.data ?? []).reduce((sum, p) => sum + (p.estimatedUsd ?? 0), 0);
   const overallTokens = (projects.data ?? []).reduce((sum, p) => sum + (p.totalTokens ?? 0), 0);
@@ -159,7 +168,7 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
             sx={{
               fontFamily: '"Barlow", "Public Sans Variable", sans-serif',
               fontWeight: 800,
-              fontSize: { xs: "2.55rem", md: "3.4rem" },
+              fontSize: { xs: "2rem", sm: "2.55rem", md: "3.4rem" },
               letterSpacing: "-0.045em",
               lineHeight: 1.05,
               maxWidth: 560,
@@ -179,12 +188,26 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
             </Box>
           </Typography>
 
-          <Typography color="text.secondary" sx={{ maxWidth: 460, fontSize: "1.05rem", lineHeight: 1.65 }}>
+          <Typography
+            color="text.secondary"
+            sx={{ maxWidth: 460, fontSize: { xs: "0.95rem", sm: "1.05rem" }, lineHeight: 1.65 }}
+          >
             Drop the approved plan. Spin 3D character models, board every shot, and ship a downloadable library — stage by stage.
           </Typography>
 
+          <Button
+            size="small"
+            color="inherit"
+            onClick={guide.openGuide}
+            startIcon={<DualToneIcon name="info-circle-bold-duotone" size={18} color="currentColor" />}
+            sx={{ alignSelf: "flex-start", borderRadius: 2 }}
+          >
+            How it works
+          </Button>
+
           <Paper
             elevation={0}
+            data-guide="landing-spend"
             sx={{
               alignSelf: "flex-start",
               px: 2,
@@ -219,6 +242,7 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
           </Paper>
 
           <Box
+            data-guide="landing-features"
             sx={{
               display: "grid",
               gap: 1.25,
@@ -264,6 +288,7 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
           <motion.div animate={{ scale: dragging ? 1.012 : 1 }} transition={{ type: "spring", stiffness: 320, damping: 24 }}>
             <Paper
               elevation={0}
+              data-guide="landing-upload"
               onDragOver={(event) => {
                 event.preventDefault();
                 setDragging(true);
@@ -355,10 +380,13 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
                 />
               </Box>
 
-              <Box sx={{ position: "relative", mt: 2.5, display: "flex", flexWrap: "wrap", gap: 0.75 }}>
+              <Box
+                data-guide="landing-pipeline"
+                sx={{ position: "relative", mt: 2.5, display: "flex", flexWrap: "wrap", gap: 0.75 }}
+              >
                 {PIPELINE.map((step, i) => (
                   <Box
-                    key={step}
+                    key={step.name}
                     sx={{
                       display: "inline-flex",
                       alignItems: "center",
@@ -388,7 +416,7 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
                     >
                       {i + 1}
                     </Box>
-                    {step}
+                    {step.name}
                   </Box>
                 ))}
               </Box>
@@ -398,7 +426,7 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
       </Box>
 
       {projects.data && projects.data.length > 0 && (
-        <MotionBox variants={rise} sx={{ mt: 5 }}>
+        <MotionBox variants={rise} data-guide="landing-recent" sx={{ mt: 5 }}>
           <Box sx={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", mb: 2 }}>
             <Typography
               variant="h6"
@@ -414,7 +442,11 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
             sx={{
               display: "grid",
               gap: 2,
-              gridTemplateColumns: { xs: "1fr", sm: "repeat(2, 1fr)", lg: "repeat(3, 1fr)" },
+              gridTemplateColumns: {
+                xs: "1fr",
+                sm: "repeat(2, 1fr)",
+                md: "repeat(4, 1fr)",
+              },
             }}
           >
             <AnimatePresence initial={false}>
@@ -430,6 +462,16 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
                   >
                     <Paper
                       elevation={0}
+                      role="button"
+                      tabIndex={0}
+                      aria-label={`Open ${p.title ?? p.pdfName}`}
+                      onClick={() => onOpen(p.id)}
+                      onKeyDown={(event) => {
+                        if (event.key === "Enter" || event.key === " ") {
+                          event.preventDefault();
+                          onOpen(p.id);
+                        }
+                      }}
                       sx={{
                         height: "100%",
                         borderRadius: 3,
@@ -437,8 +479,13 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
                         bgcolor: "rgba(255,255,255,0.88)",
                         border: `1px solid ${tokens.line}`,
                         backdropFilter: "blur(10px)",
+                        cursor: "pointer",
                         transition: "transform 180ms ease, box-shadow 180ms ease",
                         "&:hover": { transform: "translateY(-4px)", boxShadow: tokens.shadowLift },
+                        "&:focus-visible": {
+                          outline: `2px solid ${tokens.accent}`,
+                          outlineOffset: 2,
+                        },
                       }}
                     >
                       <Box
@@ -514,7 +561,10 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
                             <IconButton
                               size="small"
                               aria-label={`Delete ${p.title ?? p.pdfName}`}
-                              onClick={() => setPendingDelete({ id: p.id, name: p.title ?? p.pdfName })}
+                              onClick={(event) => {
+                                event.stopPropagation();
+                                setPendingDelete({ id: p.id, name: p.title ?? p.pdfName });
+                              }}
                             >
                               <DualToneIcon name="trash-bin-trash-bold-duotone" size={16} color={tokens.inkSoft} hover />
                             </IconButton>
@@ -529,39 +579,76 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
                             </Box>
                           </Typography>
                         )}
-                        <Box sx={{ display: "flex", gap: 0.4 }}>
-                          {PIPELINE.map((_, i) => (
-                            <Box
-                              key={i}
-                              sx={{
-                                flex: 1,
-                                height: 4,
-                                borderRadius: 1,
-                                bgcolor: i < status.done ? tokens.accent : tokens.mistDeep,
-                              }}
-                            />
-                          ))}
-                        </Box>
-                        <Chip
-                          size="small"
-                          label={status.label}
-                          sx={{
-                            alignSelf: "flex-start",
-                            bgcolor: p.gates.shots ? "rgba(34,197,94,0.12)" : tokens.mistDeep,
-                            color: p.gates.shots ? "success.dark" : "text.secondary",
-                            fontWeight: 600,
-                          }}
-                        />
-                        <Button
-                          size="small"
-                          variant="contained"
-                          color="primary"
-                          endIcon={<DualToneIcon name="arrow-right-bold-duotone" size={16} color="currentColor" softOpacity={0.55} />}
-                          onClick={() => onOpen(p.id)}
-                          sx={{ mt: 0.5, alignSelf: "stretch", borderRadius: 1.5 }}
+                        <Box
+                          sx={{ display: "flex", gap: 0.35 }}
+                          aria-label={`Pipeline: ${status.label}`}
                         >
-                          Open project
-                        </Button>
+                          {PIPELINE.map((stage, i) => {
+                            const complete = i < status.done;
+                            const current = i === status.current && status.done < 5;
+                            const active = complete || current;
+                            return (
+                              <Tooltip key={stage.name} title={stage.name} placement="top">
+                                <Box
+                                  sx={{
+                                    flex: 1,
+                                    minWidth: 0,
+                                    display: "flex",
+                                    flexDirection: "column",
+                                    alignItems: "center",
+                                    gap: 0.4,
+                                  }}
+                                >
+                                  <Box
+                                    sx={{
+                                      width: 28,
+                                      height: 28,
+                                      borderRadius: "50%",
+                                      display: "grid",
+                                      placeItems: "center",
+                                      bgcolor: complete
+                                        ? tokens.accentWash
+                                        : current
+                                          ? "rgba(0, 167, 111, 0.1)"
+                                          : tokens.mistDeep,
+                                      border: complete
+                                        ? `1.5px solid ${tokens.accent}`
+                                        : current
+                                          ? `1.5px solid ${tokens.accent}`
+                                          : `1px solid ${tokens.line}`,
+                                    }}
+                                  >
+                                    <DualToneIcon
+                                      name={stage.icon}
+                                      size={15}
+                                      color={active ? tokens.accent : tokens.inkSoft}
+                                      softOpacity={0.35}
+                                      hover={false}
+                                    />
+                                  </Box>
+                                  <Typography
+                                    sx={{
+                                      fontSize: "0.58rem",
+                                      fontWeight: active ? 700 : 600,
+                                      color: active ? "primary.dark" : "text.disabled",
+                                      letterSpacing: "-0.01em",
+                                      lineHeight: 1,
+                                      maxWidth: "100%",
+                                      overflow: "hidden",
+                                      textOverflow: "ellipsis",
+                                      whiteSpace: "nowrap",
+                                    }}
+                                  >
+                                    {stage.name}
+                                  </Typography>
+                                </Box>
+                              </Tooltip>
+                            );
+                          })}
+                        </Box>
+                        <Typography variant="caption" color="text.secondary" sx={{ fontWeight: 600 }}>
+                          {status.label}
+                        </Typography>
                       </Box>
                     </Paper>
                   </motion.div>
@@ -589,6 +676,7 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
         }}
         onConfirm={() => void confirmRemove()}
       />
+
     </MotionBox>
   );
 }
@@ -828,7 +916,13 @@ export function UploadStep({ project, onContinue }: { project: Project; onContin
         <Typography variant="overline" component="div" sx={{ mb: 1.5 }}>
           Characters · {plan.characters.length}
         </Typography>
-        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "repeat(auto-fill, minmax(260px, 1fr))" }}>
+        <Box
+          sx={{
+            display: "grid",
+            gap: 1.5,
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 220px), 1fr))",
+          }}
+        >
           {plan.characters.map((c) => (
             <Paper key={c.name} elevation={1} sx={{ p: 2, borderRadius: 2.5 }}>
               <Box sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
@@ -852,7 +946,13 @@ export function UploadStep({ project, onContinue }: { project: Project; onContin
         <Typography variant="overline" component="div" sx={{ mb: 1.5 }}>
           Locations · {plan.locations.length}
         </Typography>
-        <Box sx={{ display: "grid", gap: 1.5, gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}>
+        <Box
+          sx={{
+            display: "grid",
+            gap: 1.5,
+            gridTemplateColumns: "repeat(auto-fill, minmax(min(100%, 240px), 1fr))",
+          }}
+        >
           {plan.locations.map((l) => (
             <Paper key={l.name} elevation={1} sx={{ p: 2, borderRadius: 2.5 }}>
               <Box sx={{ display: "flex", gap: 1.5, alignItems: "flex-start" }}>
@@ -900,8 +1000,8 @@ export function UploadStep({ project, onContinue }: { project: Project; onContin
               </Box>
             </AccordionSummary>
             <AccordionDetails sx={{ p: 0 }}>
-              <TableContainer>
-                <Table size="small" sx={{ minWidth: 980 }}>
+              <TableContainer sx={{ overflowX: "auto", WebkitOverflowScrolling: "touch" }}>
+                <Table size="small" sx={{ minWidth: { xs: 720, md: 980 } }}>
                   <TableHead>
                     <TableRow>
                       <TableCell>Shot</TableCell>

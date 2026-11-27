@@ -128,7 +128,7 @@ export function ShotReelPlayer({
         sx={{
           height: compact ? "auto" : "100%",
           minHeight: compact ? 160 : 280,
-          maxWidth: compact ? 320 : undefined,
+          maxWidth: compact ? { xs: "100%", sm: 320 } : undefined,
           borderRadius: compact ? 2 : 3,
           border: `1px dashed ${tokens.lineStrong}`,
           bgcolor: "rgba(255,255,255,0.65)",
@@ -164,7 +164,7 @@ export function ShotReelPlayer({
       elevation={0}
       sx={{
         height: compact ? "auto" : "100%",
-        maxWidth: compact ? 320 : undefined,
+        maxWidth: compact ? { xs: "100%", sm: 320 } : undefined,
         width: compact ? "100%" : undefined,
         borderRadius: compact ? 2 : 3,
         overflow: "hidden",

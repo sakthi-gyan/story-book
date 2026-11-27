@@ -1,13 +1,13 @@
 import { ZipArchive } from "archiver";
 import { Router, type Request } from "express";
 import multer from "multer";
-import path from "node:path";
+import { appendDeliveryPack, exportRootName } from "./export/pack";
 import { config } from "./openai";
 import { parseProject } from "./pipeline/parsePlan";
 import { findReference, generateReferences, uploadArt } from "./pipeline/references";
 import { generateRenders } from "./pipeline/render";
 import { acceptImageReview, fixImage, reviewImage } from "./pipeline/review";
-import { allShots, isBusy, requirePlan, shotImage, slug } from "./pipeline/shots";
+import { allShots, isBusy, requirePlan, shotImage } from "./pipeline/shots";
 import { generatePanels } from "./pipeline/storyboard";
 import type { AppConfig, GateName, Project, ShotImageKind } from "./schema";
 import {
@@ -16,7 +16,6 @@ import {
   currentVersion,
   deleteProject,
   events,
-  ensureLocalFile,
   getProject,
   listProjects,
   save,
@@ -281,12 +280,17 @@ router.post("/projects/:id/:kind/:shotId/current", (req, res) => {
 
 /* --------------------------------- export --------------------------------- */
 
-const KIND_FOLDER = { character: "characters", group: "groups", location: "locations" } as const;
-
 router.get("/projects/:id/export.zip", async (req, res) => {
   const project = getProject(param(req, "id"));
-  const plan = requirePlan(project);
-  const root = slug(plan.title);
+
+  let root: string;
+  try {
+    root = exportRootName(project);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Export failed.";
+    res.status(err instanceof HttpError ? err.status : 500).json({ error: message });
+    return;
+  }
 
   const archive = new ZipArchive({ zlib: { level: 6 } });
   archive.on("error", (err) => {
@@ -296,52 +300,11 @@ router.get("/projects/:id/export.zip", async (req, res) => {
   res.attachment(`${root}.zip`);
   archive.pipe(res);
 
-  const references = [];
-  for (const ref of project.references) {
-    const version = currentVersion(ref);
-    if (!version) continue;
-    const file = `references/${KIND_FOLDER[ref.kind]}/${slug(ref.name)}${path.extname(version.file)}`;
-    archive.file(await ensureLocalFile(project, version.file), { name: `${root}/${file}` });
-    references.push({
-      name: ref.name,
-      kind: ref.kind,
-      role: ref.role,
-      look: ref.look,
-      traits: ref.traits,
-      source: version.origin,
-      file,
-    });
+  try {
+    await appendDeliveryPack(archive, project, root);
+    void archive.finalize();
+  } catch (err) {
+    console.error("Zip export failed:", err);
+    res.destroy(err instanceof Error ? err : undefined);
   }
-
-  const shots = [];
-  for (const { shot, scene } of allShots(plan)) {
-    const version = currentVersion(project.renders[shot.id] ?? { versions: [], current: 0 });
-    if (!version) continue;
-    const file = `shots/${shot.id}${path.extname(version.file)}`;
-    archive.file(await ensureLocalFile(project, version.file), { name: `${root}/${file}` });
-    shots.push({
-      ...shot,
-      scene: scene.id,
-      sceneTitle: scene.title,
-      timeOfDay: scene.timeOfDay,
-      file,
-      review: version.review
-        ? { verdict: version.review.verdict, failed: version.review.checks.filter((c) => !c.pass).map((c) => c.label) }
-        : null,
-    });
-  }
-
-  const manifest = {
-    title: plan.title,
-    logline: plan.logline,
-    format: { aspectRatio: plan.aspectRatio, fps: plan.fps },
-    exportedAt: new Date().toISOString(),
-    approved: project.gates,
-    models: { image: config.imageModel, review: config.visionModel },
-    style: project.styleLine,
-    references,
-    shots,
-  };
-  archive.append(JSON.stringify(manifest, null, 2), { name: `${root}/manifest.json` });
-  void archive.finalize();
 });
