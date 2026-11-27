@@ -1,6 +1,7 @@
 import { ZipArchive } from "archiver";
 import { Router, type Request } from "express";
 import multer from "multer";
+import { sendAgentPack } from "./export/agentPack";
 import { appendDeliveryPack, exportRootName } from "./export/pack";
 import { config } from "./openai";
 import { parseProject } from "./pipeline/parsePlan";
@@ -88,6 +89,11 @@ router.get("/config", (_req, res) => {
     storage: storageKind(),
   };
   res.json(body);
+});
+
+/** Portable interactive CLI agent — same pipeline as the app, confirm-before-each-step. */
+router.get("/agent.zip", (req, res) => {
+  sendAgentPack(req, res);
 });
 
 router.get("/projects", (_req, res) => {

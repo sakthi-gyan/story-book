@@ -57,6 +57,8 @@ export const api = {
     post<Project>(`/projects/${id}/${kind}/${shotId}/current`, { index }),
 
   exportUrl: (id: string) => `/api/projects/${id}/export.zip`,
+  /** Interactive CLI agent pack for people who prefer chat over the UI. */
+  agentPackUrl: () => `/api/agent.zip`,
 };
 
 /** URL of an image stored in a project folder. */

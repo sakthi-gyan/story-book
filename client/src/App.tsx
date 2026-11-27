@@ -20,22 +20,33 @@ import { LibraryStep } from "./steps/LibraryStep";
 import { ReferencesStep } from "./steps/ReferencesStep";
 import { RenderStep } from "./steps/RenderStep";
 import { StoryboardStep } from "./steps/StoryboardStep";
+import { AgentGuidePage } from "./pages/AgentGuidePage";
 import { Landing, UploadStep } from "./steps/UploadStep";
 import { canvasAtmosphere, tokens } from "./theme";
 
-/** The open project lives in the URL hash, so a reload or a shared link comes back to it. */
-function useHashProject(): [string | null, (id: string | null) => void] {
-  const read = () => window.location.hash.match(/^#\/p\/([\w-]+)/)?.[1] ?? null;
-  const [id, setId] = useState<string | null>(read);
+type AppRoute = { kind: "home" } | { kind: "agent" } | { kind: "project"; id: string };
+
+/** Routes live in the URL hash: #/, #/agent, #/p/:id */
+function useHashRoute(): [AppRoute, (next: AppRoute) => void] {
+  const read = (): AppRoute => {
+    const hash = window.location.hash || "#/";
+    if (hash.startsWith("#/agent")) return { kind: "agent" };
+    const project = hash.match(/^#\/p\/([\w-]+)/)?.[1];
+    if (project) return { kind: "project", id: project };
+    return { kind: "home" };
+  };
+  const [route, setRoute] = useState<AppRoute>(read);
   useEffect(() => {
-    const onChange = () => setId(read());
+    const onChange = () => setRoute(read());
     window.addEventListener("hashchange", onChange);
     return () => window.removeEventListener("hashchange", onChange);
   }, []);
-  const open = useCallback((next: string | null) => {
-    window.location.hash = next ? `#/p/${next}` : "#/";
+  const navigate = useCallback((next: AppRoute) => {
+    if (next.kind === "home") window.location.hash = "#/";
+    else if (next.kind === "agent") window.location.hash = "#/agent";
+    else window.location.hash = `#/p/${next.id}`;
   }, []);
-  return [id, open];
+  return [route, navigate];
 }
 
 /** Where to land when a project is opened: the furthest step it has reached. */
@@ -111,7 +122,9 @@ function BrandMark({ onClick }: { onClick?: () => void }) {
 }
 
 export default function App() {
-  const [projectId, openProject] = useHashProject();
+  const [route, navigate] = useHashRoute();
+  const projectId = route.kind === "project" ? route.id : null;
+  const openProject = useCallback((id: string | null) => navigate(id ? { kind: "project", id } : { kind: "home" }), [navigate]);
   const config = useQuery({ queryKey: ["config"], queryFn: api.config });
   const { data: project, error, isLoading } = useProject(projectId);
   const [step, setStep] = useState<StepId>("input");
@@ -145,6 +158,7 @@ export default function App() {
 
   const requestHome = () => {
     if (!projectId) {
+      navigate({ kind: "home" });
       window.scrollTo({ top: 0, behavior: "smooth" });
       return;
     }
@@ -161,7 +175,7 @@ export default function App() {
 
   return (
     <GuideProvider
-      surface={projectId ? "project" : "home"}
+      surface={route.kind === "project" ? "project" : "home"}
       onFocusStep={(id) => {
         if (!project) return;
         const view = describeSteps(project).find((s) => s.id === id);
@@ -226,6 +240,24 @@ export default function App() {
                 <CostMeter project={project} optimizations={config.data?.optimizations ?? []} compact />
               </Box>
             )}
+            {route.kind !== "project" && (
+              <Button
+                size="small"
+                color="inherit"
+                aria-label="Agent guide"
+                onClick={() => navigate({ kind: "agent" })}
+                startIcon={<DualToneIcon name="magic-stick-3-bold-duotone" size={18} color="currentColor" />}
+                sx={{
+                  minWidth: { xs: 40, sm: "auto" },
+                  px: { xs: 1, sm: 1.25 },
+                  "& .MuiButton-startIcon": { m: { xs: 0, sm: undefined } },
+                }}
+              >
+                <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
+                  Agent
+                </Box>
+              </Button>
+            )}
             <GuideLaunchButton />
             {config.data && (
               <Box
@@ -287,15 +319,17 @@ export default function App() {
           px: { xs: projectId ? 0 : 1.5, sm: 3 },
         }}
       >
-        {config.data && !config.data.hasKey && (
+        {config.data && !config.data.hasKey && route.kind !== "agent" && (
           <Alert severity="warning" sx={{ mb: 3, mx: { xs: 1.5, sm: 0 } }}>
             <strong>OPENAI_API_KEY is not set.</strong> Add it to <code>.env</code> at the repo root (see{" "}
             <code>.env.example</code>) and restart the server. Real image + vision models will not run until then.
           </Alert>
         )}
 
-        {!projectId ? (
-          <Landing onOpen={openProject} />
+        {route.kind === "agent" ? (
+          <AgentGuidePage onHome={() => navigate({ kind: "home" })} />
+        ) : !projectId ? (
+          <Landing onOpen={openProject} onOpenAgent={() => navigate({ kind: "agent" })} />
         ) : isLoading ? (
           <Box sx={{ display: "grid", placeItems: "center", py: 16 }}>
             <CircularProgress color="primary" />

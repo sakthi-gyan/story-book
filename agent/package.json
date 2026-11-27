@@ -1,0 +1,13 @@
+{
+  "name": "shot-pipeline-agent",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Interactive CLI agent for the Shot Image pipeline — download from the Story Book app.",
+  "type": "module",
+  "bin": {
+    "shot-agent": "./cli.mjs"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}

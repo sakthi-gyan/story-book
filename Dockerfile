@@ -20,6 +20,7 @@ COPY server/package.json server/
 RUN npm ci
 ENV NODE_ENV=production
 COPY server server
+COPY agent agent
 COPY --from=build /app/client/dist client/dist
 RUN mkdir -p data
 EXPOSE 7860

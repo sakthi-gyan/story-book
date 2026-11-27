@@ -77,7 +77,7 @@ function projectStatus(p: { status: string; gates: { shots: boolean; boards: boo
   return { label: "Ready for references", done: 1, current: 1 };
 }
 
-export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
+export function Landing({ onOpen, onOpenAgent }: { onOpen: (id: string) => void; onOpenAgent?: () => void }) {
   const client = useQueryClient();
   const notify = useNotify();
   const input = useRef<HTMLInputElement>(null);
@@ -195,15 +195,35 @@ export function Landing({ onOpen }: { onOpen: (id: string) => void }) {
             Drop the approved plan. Spin 3D character models, board every shot, and ship a downloadable library — stage by stage.
           </Typography>
 
-          <Button
-            size="small"
-            color="inherit"
-            onClick={guide.openGuide}
-            startIcon={<DualToneIcon name="info-circle-bold-duotone" size={18} color="currentColor" />}
-            sx={{ alignSelf: "flex-start", borderRadius: 2 }}
-          >
-            How it works
-          </Button>
+          <Box sx={{ display: "flex", flexWrap: "wrap", gap: 1, alignSelf: "flex-start" }}>
+            <Button
+              size="small"
+              color="inherit"
+              onClick={guide.openGuide}
+              startIcon={<DualToneIcon name="info-circle-bold-duotone" size={18} color="currentColor" />}
+              sx={{ borderRadius: 2 }}
+            >
+              How it works
+            </Button>
+            <Button
+              size="small"
+              color="inherit"
+              onClick={onOpenAgent}
+              startIcon={<DualToneIcon name="magic-stick-3-bold-duotone" size={18} color="currentColor" />}
+              sx={{ borderRadius: 2 }}
+            >
+              Agent guide
+            </Button>
+            <Button
+              size="small"
+              color="inherit"
+              href={api.agentPackUrl()}
+              startIcon={<DualToneIcon name="download-minimalistic-bold-duotone" size={18} color="currentColor" />}
+              sx={{ borderRadius: 2 }}
+            >
+              Download agent
+            </Button>
+          </Box>
 
           <Paper
             elevation={0}
