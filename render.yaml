@@ -1,0 +1,23 @@
+# Render Blueprint — https://dashboard.render.com/select-repo
+# New → Blueprint → connect this repo. Free web services sleep after idle.
+services:
+  - type: web
+    name: shot-image-pipeline
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/config
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: HF_TOKEN
+        sync: false
+      - key: HF_DATASET_REPO
+        value: Sakthivel434/shot-storage
+      - key: IMAGE_MODEL
+        value: gpt-image-2.6-sunburst
+      - key: VISION_MODEL
+        value: gpt-6.2-sol

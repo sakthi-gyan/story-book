@@ -1,0 +1,315 @@
+import Alert from "@mui/material/Alert";
+import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
+import CircularProgress from "@mui/material/CircularProgress";
+import Container from "@mui/material/Container";
+import Typography from "@mui/material/Typography";
+import { useQuery } from "@tanstack/react-query";
+import { AnimatePresence, motion } from "framer-motion";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { api, type Project } from "./api";
+import { ConfirmDialog } from "./components/ConfirmDialog";
+import { CostMeter } from "./components/CostMeter";
+import { page } from "./components/Motion";
+import { PipelineStepper, describeSteps, type StepId } from "./components/PipelineStepper";
+import { isWorking } from "./derive";
+import { useProject } from "./hooks";
+import { DualToneIcon } from "./icons/DualToneIcon";
+import { LibraryStep } from "./steps/LibraryStep";
+import { ReferencesStep } from "./steps/ReferencesStep";
+import { RenderStep } from "./steps/RenderStep";
+import { StoryboardStep } from "./steps/StoryboardStep";
+import { Landing, UploadStep } from "./steps/UploadStep";
+import { canvasAtmosphere, tokens } from "./theme";
+
+/** The open project lives in the URL hash, so a reload or a shared link comes back to it. */
+function useHashProject(): [string | null, (id: string | null) => void] {
+  const read = () => window.location.hash.match(/^#\/p\/([\w-]+)/)?.[1] ?? null;
+  const [id, setId] = useState<string | null>(read);
+  useEffect(() => {
+    const onChange = () => setId(read());
+    window.addEventListener("hashchange", onChange);
+    return () => window.removeEventListener("hashchange", onChange);
+  }, []);
+  const open = useCallback((next: string | null) => {
+    window.location.hash = next ? `#/p/${next}` : "#/";
+  }, []);
+  return [id, open];
+}
+
+/** Where to land when a project is opened: the furthest step it has reached. */
+function furthestStep(project: Project): StepId {
+  if (project.status !== "ready") return "input";
+  if (project.gates.shots) return "library";
+  if (project.gates.boards) return "render";
+  if (project.gates.references) return "storyboard";
+  if (project.references.some((r) => r.versions.length)) return "references";
+  return "input";
+}
+
+function BrandMark({ onClick }: { onClick?: () => void }) {
+  return (
+    <Box
+      component={onClick ? "button" : "div"}
+      type={onClick ? "button" : undefined}
+      onClick={onClick}
+      aria-label={onClick ? "Back to home" : undefined}
+      sx={{
+        display: "flex",
+        alignItems: "center",
+        gap: 1.25,
+        border: 0,
+        bgcolor: "transparent",
+        p: 0,
+        m: 0,
+        cursor: onClick ? "pointer" : "default",
+        textAlign: "left",
+        borderRadius: 1.5,
+        "&:hover": onClick
+          ? {
+              opacity: 0.9,
+            }
+          : undefined,
+        "&:focus-visible": onClick
+          ? {
+              outline: `2px solid ${tokens.accent}`,
+              outlineOffset: 3,
+            }
+          : undefined,
+      }}
+    >
+      <Box
+        sx={{
+          width: 38,
+          height: 38,
+          borderRadius: 1.5,
+          display: "grid",
+          placeItems: "center",
+          background: `linear-gradient(145deg, ${tokens.accent} 0%, #00C48A 48%, ${tokens.sky} 120%)`,
+          boxShadow: tokens.shadowPrimary,
+          position: "relative",
+          overflow: "hidden",
+          "&::after": {
+            content: '""',
+            position: "absolute",
+            inset: 0,
+            background: "linear-gradient(135deg, rgba(255,255,255,0.35) 0%, transparent 48%)",
+          },
+        }}
+      >
+        <DualToneIcon name="clapperboard-bold-duotone" size={20} color="#fff" softOpacity={0.35} animate="none" />
+      </Box>
+      <Box sx={{ lineHeight: 1.1, display: { xs: "none", sm: "block" } }}>
+        <Typography sx={{ fontWeight: 800, fontSize: "0.95rem", letterSpacing: "-0.03em" }}>Shot Image</Typography>
+        <Typography sx={{ fontWeight: 600, fontSize: "0.68rem", color: "primary.main", letterSpacing: "0.12em", textTransform: "uppercase" }}>
+          Pipeline
+        </Typography>
+      </Box>
+    </Box>
+  );
+}
+
+export default function App() {
+  const [projectId, openProject] = useHashProject();
+  const config = useQuery({ queryKey: ["config"], queryFn: api.config });
+  const { data: project, error, isLoading } = useProject(projectId);
+  const [step, setStep] = useState<StepId>("input");
+  const [leaveOpen, setLeaveOpen] = useState(false);
+  const landedOn = useRef<string | null>(null);
+
+  useEffect(() => {
+    if (!project || landedOn.current === project.id) return;
+    landedOn.current = project.id;
+    setStep(furthestStep(project));
+  }, [project]);
+
+  // Warn on tab close / refresh while AI work is running.
+  useEffect(() => {
+    if (!project || !isWorking(project)) return;
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      event.preventDefault();
+      event.returnValue = "";
+    };
+    window.addEventListener("beforeunload", onBeforeUnload);
+    return () => window.removeEventListener("beforeunload", onBeforeUnload);
+  }, [project]);
+
+  const chosen = project ? describeSteps(project).find((s) => s.id === step) : undefined;
+  const shown: StepId = project && chosen?.locked ? furthestStep(project) : step;
+
+  const go = (next: StepId) => {
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const requestHome = () => {
+    if (!projectId) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+      return;
+    }
+    setLeaveOpen(true);
+  };
+
+  const confirmHome = () => {
+    setLeaveOpen(false);
+    openProject(null);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  const working = Boolean(project && isWorking(project));
+
+  return (
+    <Box sx={{ minHeight: "100vh", ...canvasAtmosphere }}>
+      <Box
+        component="header"
+        sx={{
+          position: "sticky",
+          top: 0,
+          zIndex: 10,
+          bgcolor: "rgba(255,255,255,0.72)",
+          backdropFilter: "blur(16px) saturate(1.4)",
+          borderBottom: `1px solid ${tokens.line}`,
+        }}
+      >
+        <Container maxWidth="xl" sx={{ display: "flex", alignItems: "center", gap: 1.5, height: 68 }}>
+          <BrandMark onClick={requestHome} />
+          {project?.plan && (
+            <Typography
+              color="text.secondary"
+              noWrap
+              sx={{
+                flex: 1,
+                minWidth: 0,
+                pl: 2,
+                ml: 0.5,
+                borderLeft: `1px solid ${tokens.lineStrong}`,
+                fontSize: "0.875rem",
+                fontWeight: 500,
+              }}
+            >
+              {project.plan.title}
+            </Typography>
+          )}
+          <Box sx={{ flex: project?.plan ? "0 0 auto" : 1, display: "flex", justifyContent: "flex-end", alignItems: "center", gap: 1.25 }}>
+            {project && <CostMeter project={project} optimizations={config.data?.optimizations ?? []} />}
+            {config.data && (
+              <Box
+                sx={{
+                  display: { xs: "none", md: "inline-flex" },
+                  alignItems: "center",
+                  gap: 0.75,
+                  px: 1.25,
+                  py: 0.55,
+                  borderRadius: 999,
+                  bgcolor: "rgba(255,255,255,0.8)",
+                  border: `1px solid ${tokens.line}`,
+                  color: "text.secondary",
+                  typography: "caption",
+                  fontWeight: 600,
+                }}
+              >
+                <Box
+                  sx={{
+                    width: 6,
+                    height: 6,
+                    borderRadius: "50%",
+                    bgcolor: config.data.hasKey ? tokens.accent : tokens.warning,
+                    boxShadow: `0 0 0 3px ${config.data.hasKey ? tokens.accentWash : "rgba(255, 171, 0, 0.18)"}`,
+                  }}
+                />
+                {config.data.hasKey ? config.data.imageModel : "No API key"}
+              </Box>
+            )}
+            {projectId && (
+              <Button
+                size="small"
+                color="inherit"
+                startIcon={<DualToneIcon name="arrow-left-bold-duotone" size={18} color="currentColor" />}
+                onClick={requestHome}
+              >
+                All projects
+              </Button>
+            )}
+          </Box>
+        </Container>
+      </Box>
+
+      <Container maxWidth="xl" component="main" sx={{ pt: 3, pb: 10 }}>
+        {config.data && !config.data.hasKey && (
+          <Alert severity="warning" sx={{ mb: 3 }}>
+            <strong>OPENAI_API_KEY is not set.</strong> Add it to <code>.env</code> at the repo root (see{" "}
+            <code>.env.example</code>) and restart the server. Real image + vision models will not run until then.
+          </Alert>
+        )}
+
+        {!projectId ? (
+          <Landing onOpen={openProject} />
+        ) : isLoading ? (
+          <Box sx={{ display: "grid", placeItems: "center", py: 16 }}>
+            <CircularProgress color="primary" />
+          </Box>
+        ) : !project ? (
+          <Alert
+            severity="error"
+            sx={{ maxWidth: 640, mx: "auto", mt: 8 }}
+            action={
+              <Button color="inherit" size="small" onClick={requestHome}>
+                All projects
+              </Button>
+            }
+          >
+            {error instanceof Error ? error.message : "This project could not be loaded."}
+          </Alert>
+        ) : (
+          <Box
+            sx={{
+              display: "grid",
+              gridTemplateColumns: { xs: "1fr", md: "272px minmax(0, 1fr)" },
+              borderRadius: { xs: 3, md: 3.5 },
+              overflow: "hidden",
+              bgcolor: "background.paper",
+              border: `1px solid ${tokens.line}`,
+              boxShadow: tokens.shadowLift,
+              minHeight: { md: "calc(100vh - 132px)" },
+            }}
+          >
+            <PipelineStepper project={project} active={shown} onSelect={go} />
+            <Box
+              sx={{
+                position: "relative",
+                bgcolor: "#F7F9F8",
+                p: { xs: 2, md: 3 },
+                overflow: "auto",
+              }}
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                <motion.div key={`${project.id}:${shown}`} variants={page} initial="hidden" animate="show" exit="exit">
+                  {shown === "input" && <UploadStep project={project} onContinue={() => go("references")} />}
+                  {shown === "references" && <ReferencesStep project={project} onContinue={() => go("storyboard")} />}
+                  {shown === "storyboard" && <StoryboardStep project={project} onContinue={() => go("render")} />}
+                  {shown === "render" && <RenderStep project={project} onContinue={() => go("library")} />}
+                  {shown === "library" && <LibraryStep project={project} />}
+                </motion.div>
+              </AnimatePresence>
+            </Box>
+          </Box>
+        )}
+      </Container>
+
+      <ConfirmDialog
+        open={leaveOpen}
+        title="Leave this project?"
+        description={
+          working
+            ? "AI work is still running on this project. Leaving now can interrupt in-flight draws and reviews. Progress already saved on disk will remain."
+            : "Go back to the home screen? Your project stays on disk — you can reopen it anytime."
+        }
+        confirmLabel="Leave project"
+        cancelLabel="Stay"
+        danger={working}
+        onCancel={() => setLeaveOpen(false)}
+        onConfirm={confirmHome}
+      />
+    </Box>
+  );
+}

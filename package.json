@@ -1,0 +1,24 @@
+{
+  "name": "shot-image-pipeline",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Shot Planner PDF in; reference sheets, storyboards, reviewed panels and final shot images out.",
+  "workspaces": [
+    "client",
+    "server"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n server,client -c blue,magenta \"npm run dev -w server\" \"npm run dev -w client\"",
+    "build": "npm run build -w client",
+    "typecheck": "npm run typecheck -w server && npm run typecheck -w client",
+    "storage:push": "npm run storage:push -w server",
+    "start": "npm run start -w server"
+  },
+  "devDependencies": {
+    "concurrently": "^10.0.7",
+    "typescript": "^5.9.3"
+  }
+}

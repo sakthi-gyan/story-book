@@ -1,0 +1,12 @@
+node_modules
+client/node_modules
+server/node_modules
+client/dist
+data
+.git
+.env
+.DS_Store
+*.md
+!README_SPACE.md
+.cursor
+agent-transcripts

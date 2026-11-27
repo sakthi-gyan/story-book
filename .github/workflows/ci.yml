@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm run build
+
+  storage-push:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+      - run: npm ci
+      - name: Push data/ to Hugging Face dataset
+        env:
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          HF_DATASET_REPO: ${{ secrets.HF_DATASET_REPO }}
+        run: |
+          if [ -z "$HF_TOKEN" ] || [ -z "$HF_DATASET_REPO" ]; then
+            echo "Set secret HF_TOKEN and secret/variable HF_DATASET_REPO"
+            exit 1
+          fi
+          # data/ is gitignored — this job expects a prior artifact or local runner with data.
+          if [ ! -d data ] || [ -z "$(ls -A data 2>/dev/null)" ]; then
+            echo "No data/ folder in the checkout (expected — data is gitignored)."
+            echo "Run locally: npm run storage:push -w server"
+            exit 0
+          fi
+          npm run storage:push -w server
