@@ -133,21 +133,6 @@ export function LibraryStep({ project }: { project: Project }) {
             Download zip
           </Box>
         </Button>
-        <Button
-          variant="outlined"
-          color="inherit"
-          size="large"
-          startIcon={<DualToneIcon name="magic-stick-3-bold-duotone" size={20} color="currentColor" softOpacity={0.55} />}
-          href="#/agent"
-          sx={{ borderRadius: 2, px: 2.5 }}
-        >
-          <Box component="span" sx={{ display: { xs: "none", sm: "inline" } }}>
-            Agent guide & live terminal
-          </Box>
-          <Box component="span" sx={{ display: { xs: "inline", sm: "none" } }}>
-            Agent
-          </Box>
-        </Button>
       </StepHeader>
 
       <Box sx={{ display: "flex", justifyContent: "center", mb: 4 }}>
