@@ -13,10 +13,14 @@ services:
         value: production
       - key: OPENAI_API_KEY
         sync: false
-      - key: HF_TOKEN
+      - key: R2_ACCOUNT_ID
         sync: false
-      - key: HF_DATASET_REPO
-        value: Sakthivel434/shot-storage
+      - key: R2_ACCESS_KEY_ID
+        sync: false
+      - key: R2_SECRET_ACCESS_KEY
+        sync: false
+      - key: R2_BUCKET
+        sync: false
       - key: IMAGE_MODEL
         value: gpt-image-2.6-sunburst
       - key: VISION_MODEL

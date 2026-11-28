@@ -1,5 +1,4 @@
-# Render / Hugging Face Spaces / any container host.
-# Hosts inject PORT (Render) or use 7860 (HF Spaces default below).
+# Render / any container host. Hosts inject PORT (default 7860 below).
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 COPY package.json package-lock.json ./

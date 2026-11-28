@@ -20,7 +20,7 @@ function contentTypeFor(filePath: string): string {
   return "application/octet-stream";
 }
 
-/** Stream project assets from the blob store (local cache and/or Hub). */
+/** Stream project assets from the blob store (local cache and/or R2). */
 app.get("/files/*filePath", async (req, res, next) => {
   try {
     const rel = (req.params.filePath as unknown as string[] | string);

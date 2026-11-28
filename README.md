@@ -60,35 +60,31 @@ Open [http://localhost:5180](http://localhost:5180). The API listens on port `87
 | `npm run build` | Production client build |
 | `npm run start` | Serve API + built client (production) |
 | `npm run typecheck` | TypeScript for both packages |
-| `npm run storage:push` | Upload `./data` to the HF dataset |
 
 ## Layout
 
 ```
 client/       React app
 server/       Express API and pipeline
-data/         Projects and images (git-ignored)
+data/         Local working cache / fallback (git-ignored)
 .env          Secrets (git-ignored)
-Dockerfile    Container image (Render / HF / any host)
+Dockerfile    Container image (Render / any host)
 render.yaml   Render Blueprint
 ```
 
 ## Storage
 
-By default files live in `./data`.
+**Runtime order:** Cloudflare R2 when `R2_*` is fully set → otherwise local `./data` only.
 
-On Render the disk is **ephemeral** (lost on redeploy / free-tier sleep). Use a **private Hugging Face dataset** for durable files:
+On Render the disk is **ephemeral** (lost on redeploy / free-tier sleep). Use a **private R2 bucket**:
 
 ```bash
 # .env / Render Environment
-HF_TOKEN=hf_…          # write token — https://huggingface.co/settings/tokens
-HF_DATASET_REPO=Sakthivel434/shot-storage
-```
-
-Push existing local projects once (from your machine):
-
-```bash
-npm run storage:push
+R2_ACCOUNT_ID=…
+R2_ACCESS_KEY_ID=…
+R2_SECRET_ACCESS_KEY=…
+R2_BUCKET=…
+# optional: R2_ENDPOINT=https://{account}.r2.cloudflarestorage.com
 ```
 
 ## Deploy on Render (primary)
@@ -97,17 +93,12 @@ npm run storage:push
 2. [Render Dashboard](https://dashboard.render.com/) → **New** → **Blueprint** → select the repo (uses [`render.yaml`](render.yaml)), **or** **Web Service** → Docker → this repo.
 3. Set environment variables (Blueprint marks secrets as fill-in):
    - `OPENAI_API_KEY` (required for generation)
-   - `HF_TOKEN` (recommended — durable storage)
-   - `HF_DATASET_REPO` = `Sakthivel434/shot-storage` (pre-filled in Blueprint)
+   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (recommended — durable storage)
 4. Deploy. Render sets `PORT`; open the `*.onrender.com` URL.
 5. **Free plan:** the service **sleeps after ~15 minutes** idle; first request after sleep is a cold start.
 
-Without `HF_TOKEN` / `HF_DATASET_REPO`, projects only exist on the container disk and will not survive restarts reliably.
-
-## Alternative: Hugging Face Spaces
-
-Docker Space + [`README_SPACE.md`](README_SPACE.md). Same env vars. Default container port `7860`.
+Without R2 env vars, projects only exist on the container disk and will not survive restarts reliably.
 
 ## CI
 
-GitHub Actions (`.github/workflows/ci.yml`) runs typecheck + build on push/PR. Prefer `npm run storage:push` locally for Hub sync (`data/` is gitignored).
+GitHub Actions (`.github/workflows/ci.yml`) runs typecheck + build on push/PR.

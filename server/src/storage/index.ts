@@ -1,25 +1,21 @@
 import path from "node:path";
-import { createHubStore } from "./hub";
 import { createLocalStore } from "./local";
+import { createR2Store, r2ConfigFromEnv } from "./r2";
 import type { BlobStore, StorageKind } from "./types";
 
 export type { BlobStore, StorageKind } from "./types";
+export { createR2Store, r2ConfigFromEnv } from "./r2";
 
 export const DATA_DIR = path.resolve(import.meta.dirname, "../../../data");
 
 let store: BlobStore | null = null;
 
-function env(name: string): string {
-  return process.env[name]?.trim() || "";
-}
-
-/** Pick Hub cloud storage when token + dataset repo are set; otherwise local data/. */
+/** Prefer Cloudflare R2 when fully configured; otherwise local `./data`. */
 export function createStore(): BlobStore {
-  const token = env("HF_TOKEN");
-  const repo = env("HF_DATASET_REPO");
-  if (token && repo) {
-    console.log(`Storage: cloud (Hugging Face dataset ${repo})`);
-    return createHubStore({ root: DATA_DIR, token, repoId: repo });
+  const r2 = r2ConfigFromEnv();
+  if (r2) {
+    console.log(`Storage: cloud (Cloudflare R2 bucket ${r2.bucket})`);
+    return createR2Store({ ...r2, root: DATA_DIR });
   }
   console.log(`Storage: local (${DATA_DIR})`);
   return createLocalStore(DATA_DIR);
