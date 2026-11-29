@@ -1,0 +1,49 @@
+at,step,kind,model,label,inputTokens,outputTokens,totalTokens,cachedInputTokens,estimatedUsd,savedUsd,cacheHit
+2026-11-27T15:00:47.917Z,parse,vision,gpt-6.2-sol,parse plan PDF,1970,1586,3556,0,0.020785,0.000000,false
+2026-11-27T15:01:08.463Z,looks,vision,gpt-6.2-sol,lock character & location looks,669,718,1387,0,0.008852,0.000000,false
+2026-11-27T15:02:59.347Z,references,image,gpt-image-2.6-sunburst,sheet character Sam,336,1132,1468,0,0.048640,0.000000,false
+2026-11-27T15:03:22.410Z,references,image,gpt-image-2.6-sunburst,sheet group UNKNOWN (V.O.),912,1132,2044,0,0.054400,0.000000,false
+2026-11-27T15:03:28.322Z,references,image,gpt-image-2.6-sunburst,sheet location Sam's Attic Room,913,924,1837,0,0.046090,0.000000,false
+2026-11-27T15:03:29.283Z,references,image,gpt-image-2.6-sunburst,sheet character Tessa,1072,1132,2204,0,0.056000,0.000000,false
+2026-11-27T15:03:31.766Z,references,image,gpt-image-2.6-sunburst,sheet location Tessa's Study,901,924,1825,0,0.045970,0.000000,false
+2026-11-27T15:04:24.795Z,panels,image,gpt-image-2.6-sunburst,panel SC2_2,1390,446,1836,0,0.031740,0.000000,false
+2026-11-27T15:04:27.592Z,panels,image,gpt-image-2.6-sunburst,panel SC1_2,1385,446,1831,0,0.031690,0.000000,false
+2026-11-27T15:04:28.476Z,panels,image,gpt-image-2.6-sunburst,panel SC1_1,1359,446,1805,0,0.031430,0.000000,false
+2026-11-27T15:04:28.967Z,panels,image,gpt-image-2.6-sunburst,panel SC2_3,888,446,1334,0,0.026720,0.000000,false
+2026-11-27T15:04:39.364Z,panels,vision,gpt-6.2-sol,review panels SC2_2,2427,571,2998,0,0.011777,0.000000,false
+2026-11-27T15:04:40.851Z,panels,vision,gpt-6.2-sol,review panels SC2_3,2180,443,2623,0,0.009880,0.000000,false
+2026-11-27T15:04:42.228Z,panels,vision,gpt-6.2-sol,review panels SC1_2,2419,570,2989,0,0.011748,0.000000,false
+2026-11-27T15:04:47.368Z,panels,vision,gpt-6.2-sol,review panels SC1_1,2401,702,3103,0,0.013022,0.000000,false
+2026-11-27T15:04:47.976Z,panels,image,gpt-image-2.6-sunburst,panel SC3_2,1359,446,1805,0,0.031430,0.000000,false
+2026-11-27T15:04:49.787Z,panels,image,gpt-image-2.6-sunburst,panel SC2_1,1727,446,2173,0,0.035110,0.000000,false
+2026-11-27T15:04:49.842Z,panels,image,gpt-image-2.6-sunburst,panel SC1_3,1368,446,1814,0,0.031520,0.000000,false
+2026-11-27T15:04:50.528Z,panels,image,gpt-image-2.6-sunburst,panel SC3_1,1386,446,1832,0,0.031700,0.000000,false
+2026-11-27T15:05:02.506Z,panels,vision,gpt-6.2-sol,review panels SC3_2,2398,608,3006,0,0.012075,0.000000,false
+2026-11-27T15:05:04.338Z,panels,vision,gpt-6.2-sol,review panels SC1_3,2412,557,2969,0,0.011600,0.000000,false
+2026-11-27T15:05:05.655Z,panels,vision,gpt-6.2-sol,review panels SC3_1,2427,577,3004,0,0.011838,0.000000,false
+2026-11-27T15:05:07.119Z,panels,vision,gpt-6.2-sol,review panels SC2_1,2578,657,3235,0,0.013015,0.000000,false
+2026-11-27T15:05:20.670Z,fix,image,gpt-image-2.6-sunburst,fix panel SC1_1,2337,446,2783,0,0.041210,0.000000,false
+2026-11-27T15:05:37.900Z,fix,vision,gpt-6.2-sol,review panels SC1_1,2401,606,3007,0,0.012063,0.000000,false
+2026-11-27T15:08:20.545Z,renders,image,gpt-image-2.6-sunburst,render SC2_3,1858,1136,2994,0,0.064020,0.000000,false
+2026-11-27T15:08:20.568Z,renders,image,gpt-image-2.6-sunburst,render SC3_1,2356,1136,3492,0,0.069000,0.000000,false
+2026-11-27T15:08:20.583Z,renders,image,gpt-image-2.6-sunburst,render SC1_2,2355,1136,3491,0,0.068990,0.000000,false
+2026-11-27T15:08:22.309Z,renders,image,gpt-image-2.6-sunburst,render SC1_1,2329,1136,3465,0,0.068730,0.000000,false
+2026-11-27T15:08:32.859Z,renders,vision,gpt-6.2-sol,review renders SC2_3,2180,461,2641,0,0.010060,0.000000,false
+2026-11-27T15:08:34.881Z,renders,vision,gpt-6.2-sol,review renders SC3_1,2427,537,2964,0,0.011437,0.000000,false
+2026-11-27T15:08:40.720Z,renders,vision,gpt-6.2-sol,review renders SC1_2,2419,681,3100,0,0.012858,0.000000,false
+2026-11-27T15:08:40.792Z,renders,vision,gpt-6.2-sol,review renders SC1_1,2401,700,3101,0,0.013003,0.000000,false
+2026-11-27T15:08:45.847Z,renders,image,gpt-image-2.6-sunburst,render SC2_2,2360,1136,3496,0,0.069040,0.000000,false
+2026-11-27T15:08:47.762Z,renders,image,gpt-image-2.6-sunburst,render SC1_3,2338,1136,3474,0,0.068820,0.000000,false
+2026-11-27T15:08:48.273Z,renders,image,gpt-image-2.6-sunburst,render SC3_2,2329,1136,3465,0,0.068730,0.000000,false
+2026-11-27T15:08:53.321Z,renders,image,gpt-image-2.6-sunburst,render SC2_1,2697,1136,3833,0,0.072410,0.000000,false
+2026-11-27T15:08:59.272Z,renders,vision,gpt-6.2-sol,review renders SC2_2,2427,538,2965,0,0.011447,0.000000,false
+2026-11-27T15:09:02.617Z,renders,vision,gpt-6.2-sol,review renders SC3_2,2398,594,2992,0,0.011935,0.000000,false
+2026-11-27T15:09:04.420Z,renders,vision,gpt-6.2-sol,review renders SC1_3,2412,622,3034,0,0.012250,0.000000,false
+2026-11-27T15:09:11.392Z,renders,vision,gpt-6.2-sol,review renders SC2_1,2578,704,3282,0,0.013485,0.000000,false
+
+# totalEstimatedUsd,1.326522
+# totalSavedUsd,0.000000
+# totalTokens,110257
+# imageCalls,22
+# visionCalls,19
+# cacheHits,0

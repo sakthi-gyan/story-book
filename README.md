@@ -1,104 +1,177 @@
 # Shot Image Pipeline
 
-Upload a Shot Planner PDF. The app gives every character and place a fixed look, storyboards each scene panel by panel, reviews panels against the plan (with single-panel fixes), then renders one high-quality image per shot.
+Turn a story PDF into style-locked references, storyboard panels, final renders, and downloadable delivery assets with explicit human approval gates.
 
-```
-Shot Planner PDF
-      │
-      ▼
-Build references ──► References approved
-      │
-      ▼
-Storyboard scenes
-      │
-      ▼
-Review and fix ──► Boards approved
-      │
-      ▼
-Render shots ──► Shots approved
-      │
-      ▼
-Library + zip
-```
+## Product Details
 
-## Stack
+Shot Image Pipeline is a guided AI workflow that converts a story or shot-breakdown PDF into production-ready visual outputs with human approvals at each major gate.
 
-- **Frontend:** React + TypeScript (Vite), MUI, Framer Motion, TanStack Query
-- **Backend:** Node 22 + Express + TypeScript
-- **Models:** `gpt-image-2.6-sunburst` for images, OpenAI vision (`gpt-6.2-sol` by default) for plan parsing and review
+### What it does
+
+- Parses uploaded PDFs into structured scenes, shots, cast, locations, and runtime
+- Generates style-locked references for characters and locations
+- Produces storyboard panels for every shot
+- Runs AI review and fix loops before final rendering
+- Renders final polished frames and packages outputs for download
+- Tracks token usage and estimated cost across the full pipeline
+
+## Features Available
+
+- 5-step pipeline: Shot Planner -> References -> Storyboard -> Render -> Library
+- Approval gates for references, storyboard boards, and final shots
+- Creator direction notes to guide parsing and redraw behavior
+- Panel-level fixes: update notes and redraw only selected shots
+- Cost transparency in the header (per-project spend and token usage)
+- Guide mode for an interactive in-app walkthrough
+- Agent mode at `#/agent` for terminal-style guided confirmations
+- Recent History / All projects to reopen and resume from last gate
+- Library exports including keyframes, storyboards, references, and usage log
+- Storage behavior: Cloudflare R2 when configured, local `./data` fallback otherwise
 
 ## Setup
 
-Node 22 is required (`.nvmrc` is set):
+1. Use Node 22 (see `.nvmrc`):
 
 ```bash
 nvm use
+```
+
+2. Create env file:
+
+```bash
 cp .env.example .env
-# Put your OpenAI key in .env — do not paste it into chat
+```
+
+3. Install dependencies:
+
+```bash
 npm install
+```
+
+4. Start app (client + server):
+
+```bash
 npm run dev
 ```
 
-Open [http://localhost:5180](http://localhost:5180). The API listens on port `8787`; Vite proxies `/api` and `/files`.
+5. Open:
+   - App: `http://localhost:5180`
+   - API: `http://localhost:8787`
 
-## Using the sample
+## Required Keys and Config Names
 
-1. Drop `Shot-Planner_The-Boy-Who-Cried-Wolf.pdf` on the landing page.
-2. Check the parsed plan (3 scenes, 17 shots, the villagers warning).
-3. **Build references** — draw all 8 sheets, then approve.
-4. **Storyboard** — draw the 17 panels; each is reviewed as it lands.
-5. **Review and fix** — open a failing panel, edit the fix instruction, fix that panel alone.
-6. **Render shots** — one 2560×1440 image per shot, then approve.
-7. **Library** — download the delivery zip: `keyframes/`, `library/characters/`, `library/Location/`, `storyboards/` (per-scene PNG + review PDF), and `usage-log.csv`.
-8. **Interactive agent (optional)** — open `#/agent` for step-by-step include guidance and a live in-browser terminal, or download `shot-pipeline-agent.zip` and run `node cli.mjs` against this server.
+Only names are listed below (never commit values):
 
-## Scripts
+### Required
 
-| Command | What it does |
-| --- | --- |
-| `npm run dev` | Client + server together |
-| `npm run build` | Production client build |
-| `npm run start` | Serve API + built client (production) |
-| `npm run typecheck` | TypeScript for both packages |
+- `OPENAI_API_KEY`
 
-## Layout
+### Common model/config knobs
 
-```
-client/       React app
-server/       Express API and pipeline
-data/         Local working cache / fallback (git-ignored)
-.env          Secrets (git-ignored)
-Dockerfile    Container image (Render / any host)
-render.yaml   Render Blueprint
-```
+- `IMAGE_MODEL`
+- `VISION_MODEL`
+- `SHEET_QUALITY`
+- `PANEL_SIZE`
+- `PANEL_QUALITY`
+- `RENDER_SIZE`
+- `RENDER_QUALITY`
+- `VISION_MAX_EDGE`
+- `VISION_CACHE`
+- `CONCURRENCY`
+- `PORT`
 
-## Storage
+### Optional pricing overrides
 
-**Runtime order:** Cloudflare R2 when `R2_*` is fully set → otherwise local `./data` only.
+- `PRICE_VISION_INPUT_PER_MTOK`
+- `PRICE_VISION_CACHED_INPUT_PER_MTOK`
+- `PRICE_VISION_OUTPUT_PER_MTOK`
+- `PRICE_IMAGE_INPUT_PER_MTOK`
+- `PRICE_IMAGE_OUTPUT_PER_MTOK`
+- `PRICE_IMAGE_FLAT_LOW`
+- `PRICE_IMAGE_FLAT_MEDIUM`
+- `PRICE_IMAGE_FLAT_HIGH`
 
-On Render the disk is **ephemeral** (lost on redeploy / free-tier sleep). Use a **private R2 bucket**:
+### Optional durable storage (Cloudflare R2)
 
-```bash
-# .env / Render Environment
-R2_ACCOUNT_ID=…
-R2_ACCESS_KEY_ID=…
-R2_SECRET_ACCESS_KEY=…
-R2_BUCKET=…
-# optional: R2_ENDPOINT=https://{account}.r2.cloudflarestorage.com
-```
+- `R2_ACCOUNT_ID`
+- `R2_ACCESS_KEY_ID`
+- `R2_SECRET_ACCESS_KEY`
+- `R2_BUCKET`
+- `R2_ENDPOINT`
 
-## Deploy on Render (primary)
+### Storage behavior
 
-1. Push this repo to GitHub.
-2. [Render Dashboard](https://dashboard.render.com/) → **New** → **Blueprint** → select the repo (uses [`render.yaml`](render.yaml)), **or** **Web Service** → Docker → this repo.
-3. Set environment variables (Blueprint marks secrets as fill-in):
-   - `OPENAI_API_KEY` (required for generation)
-   - `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, `R2_BUCKET` (recommended — durable storage)
-4. Deploy. Render sets `PORT`; open the `*.onrender.com` URL.
-5. **Free plan:** the service **sleeps after ~15 minutes** idle; first request after sleep is a cold start.
+- If R2 vars are set, storage uses Cloudflare R2.
+- If R2 vars are not set, storage falls back to local `./data`.
 
-Without R2 env vars, projects only exist on the container disk and will not survive restarts reliably.
+## Exact Steps for Sample Input (Night Bus to Kovai)
 
-## CI
+Sample file:
+`./demo/nightbus-input/The Night Bus to Kovai — Story & Shot Breakdown.pdf`
 
-GitHub Actions (`.github/workflows/ci.yml`) runs typecheck + build on push/PR.
+1. Run the app with `npm run dev`.
+2. Open `http://localhost:5180`.
+3. On the landing page, upload the file above.
+4. **Shot Planner (Step 1):**
+   - Verify parsed scenes/shots/cast/locations.
+   - Review warnings/mismatches if shown.
+   - Optionally add notes in `Creator direction`.
+   - Click **Continue to references**.
+5. **References (Step 2):**
+   - Generate character + location sheets.
+   - Open any sheet to redraw/upload alternatives if needed.
+   - Click **Approve references**.
+6. **Storyboard (Step 3):**
+   - Generate panels for all shots.
+   - Review flagged panels (`to fix`) and redraw where needed.
+   - Click **Approve boards**.
+7. **Render (Step 4):**
+   - Generate final polished frames.
+   - Review and click **Approve shots**.
+8. **Library (Step 5):**
+   - Preview final reel.
+   - Download export bundle (keyframes, storyboards, references, usage log).
+9. Optional modes:
+   - **Guide** button for in-product walkthrough.
+   - `#/agent` route for terminal-style guided flow with confirmations.
+   - **All projects** to reopen from Recent History and resume from last gate.
+
+## Additional Example: Signal in the Static
+
+Included local sample assets:
+
+- Input PDF: `./demo/signal-in-the-static-input/Signal in the Static — Pitch & Shot Log.pdf`
+- Example output folder: `./demo/signal-in-the-static-output/`
+  - `keyframes/`
+  - `library/`
+  - `storyboards/`
+  - `usage-log.csv`
+
+## Demo Videos
+
+If your markdown viewer supports HTML video tags, these should play inline.
+
+### Night Bus End-to-End
+
+<video controls width="960" src="./demo/nightbus-demo.mp4">
+  Your viewer does not support inline video. Open <a href="./demo/nightbus-demo.mp4">nightbus-demo.mp4</a>.
+</video>
+
+### Product Demo (Original)
+
+<video controls width="960" src="./demo/product-demo.mp4">
+  Your viewer does not support inline video. Open <a href="./demo/product-demo.mp4">product-demo.mp4</a>.
+</video>
+
+### Full Generation Demo (same source as Night Bus demo)
+
+<video controls width="960" src="./demo/nightbus-demo.mp4">
+  Your viewer does not support inline video. Open <a href="./demo/nightbus-demo.mp4">nightbus-demo.mp4</a>.
+</video>
+
+## Useful Commands
+
+- `npm run dev` - run client + server locally
+- `npm run build` - build client
+- `npm run start` - run production server
+- `npm run typecheck` - typecheck client + server
